@@ -1,88 +1,183 @@
-import React from 'react'
-import {Die} from "./Die.jsx"
-import {nanoid} from 'nanoid'
+import React from "react"
+import {languages} from "./languages.js"
+import clsx from 'clsx'
+import {getFarewellText, selectRandWord} from './utils.js'
 import Confetti from "react-confetti"
 
 
 
-export function App() {
 
-    const [dice, setDice] = React.useState(() => generateDice())
- 
+export default function AssemblyEndgame() {
 
-    function retry() {
-        setDice(() => generateDice())
-    }
+const [word, setWord] = React.useState(() => selectRandWord())
+const [guess, setGuess] = React.useState([])
 
-    let gamewon = false
-   
 
-    let held = true;
-    let val = true;
+const wrongGuessArr = guess.filter(item => word.includes(item))
+const wrongGuessCount = guess.length - wrongGuessArr.length
 
-    let inital = dice[0].value
-    for(let x = 0; x < dice.length; x++) {
-        if(!dice[x].isHeld) {
-            held = false
-        }
-        if(dice[x].value != inital) {
-            val = false
-        }
-        
-    }
-    if(held && val) {
-        console.log("won")
-        gamewon = true
-    } 
+const alphabet = "abcdefghijklmnopqrstuvwxyz"
+const alphArray = [...alphabet]
+const wordArr = [...word]
+
+let isGameWon = false
+
+if(guess.length >= wordArr.length) {
+   isGameWon =  wordArr.every(ele => guess.includes(ele))
+}
+
+
+let isGameOver = false
+
+
+if((wrongGuessCount < languages.length - 1 ) && !isGameWon) {
+    isGameOver = false
+} else if((wrongGuessCount >= languages.length - 1) || isGameWon) {
+    isGameOver = true
+}
+
+console.log(isGameOver)
+console.log(isGameWon)
+
+
+function recGuess(word) {
+    setGuess(prev => prev.includes(word) ? prev : [...prev,word])
+}
+
+
+
+const displayButton = alphArray.map(letter => {
     
 
-    function hold(nid) {
-        setDice(prevDie => prevDie.map(item => {
-            return item.id === nid ? {...item, isHeld: !item.isHeld} : item
-        }))
-              
+    let select 
+    if(guess.includes(letter) && word.includes(letter)) {
+        select = 'correct'
+    } else if(guess.includes(letter)) {
+        select = 'incorrect'
+    } else {
+        select = 'norm'
     }
 
-    function rollDice() {
-        setDice(prevDie => prevDie.map(item => {
-            return !item.isHeld ?  {...item, value: Math.floor(Math.random() * 6) + 1} : item
-        }))
-    }
+    return (
+        <button key = {letter} onClick = {() => recGuess(letter) } 
+        className = {clsx( {
+            'correct': select === `correct`,
+            'incorrect': select === `incorrect`,
+            'norm' : select === 'norm'
+        })} 
+        disabled={isGameOver}
+        aria-disabled={isGameOver}
+        aria-label={`Letter ${letter}`}>
+            
+            {letter.toUpperCase()}
+            
+        </button>
+        
+    )
+    
+})
 
-    function generateDice() {
-        let arr = []
+console.log(guess)
 
-        for(let x = 0; x < 10; x++) {
-            let rand = Math.floor(Math.random() * 6) + 1
+let isGameLost = wrongGuessCount >= languages.length - 1
 
-            arr.push({value: rand, isHeld: false, id: nanoid()})
-        }
+const displayWord = wordArr.map(letter => {
 
-        return arr
-    }
+    let select 
+    if(guess.includes(letter) && word.includes(letter)) {
+        select = true
+    } else {
+        select = false
+    } 
 
-    const diceEle = dice.map((ele) => {
-       return <Die key = {ele.id} 
-       value = {ele.value} isHeld={ele.isHeld} hold = {hold} 
-       id = {ele.id}/>
+    return isGameLost ? 
+            (<span style={guess.includes(letter) ? {color: 'white'} : {color: '#EC5D49'}}>
+                {letter.toUpperCase()} 
+            </span>) 
+
+            :(<span >
+            {select ? letter.toUpperCase(): undefined} 
+            </span>)
     })
 
 
 
-    return (
-    <main>
-        {gamewon && <Confetti />}
-        <h1 className="title">Tenzies</h1>
-        <p className="instructions">Roll until all dice are the same. Click each die to freeze it at its current value between rolls.</p>
-        <div className="dice">
-            {diceEle}
-        </div>
+    const langEle = languages.map((lang, index) => {
+        
+    
+        return (
+        <span className = {`chip ${index < wrongGuessCount ? 'lost' : '' }`}
+        style = {{backgroundColor: lang.backgroundColor, color: '#1E1E1E'}}>
+            {lang.name}
+        </span>
+    )})
 
-        <button className = "roll" onClick = {gamewon ? retry :rollDice} >
-            {gamewon ? "Play Again" : "Roll"}
-        </button>
-    </main>
-  
+    function isGuessWrong() {
+        if(!wordArr.includes(guess[guess.length-1])) {
+            return true
+        } else {
+            return false
+        }
+    }
+    function newGame() {
+        setWord(selectRandWord())
+        setGuess([])
+    }
+
+    return (
+        <main>
+            {
+                isGameWon && 
+                    <Confetti 
+                        recycle={false}
+                        numberOfPieces={1000}
+                    />
+            }
+            <header>
+                <h1>
+                    Assembly: Endgame
+                </h1>
+                <p>
+                    Guess the word in under 8 attempts to keep the programming world safe from Assembly!
+                </p>
+            </header>
+                {isGameOver ? (<div className = {`status ${wrongGuessCount >= languages.length - 1 ? 'lost' : ''} ${(!isGameOver && wrongGuessCount === 0) ? 'hidden': ''}`}>
+                    <h2>
+                        {wrongGuessCount < languages.length - 1 ? 'You Win!': 'Game Over!' }
+                    </h2>
+                    <p>
+                        {wrongGuessCount < languages.length - 1 ? ' Well done! 🎉': 'You lose! Better start learning Assembly 😭' }
+                    
+                    </p>
+                </div>) :
+                (<div className = {`status ${wrongGuessCount >= languages.length - 1 ? 'lost' : ''} 
+                    ${(!isGameOver && wrongGuessCount === 0 ) ? 'hidden': ''} 
+                    ${!isGameOver && wrongGuessCount >= 1 && isGuessWrong() ? 'message' : 'hidden'}`}>
+
+                    <h2>
+                        {wrongGuessCount>= 1 && getFarewellText(languages[wrongGuessCount - 1].name)}
+                    </h2>
+
+                </div>)}
+                
+
+            <div className = "chips">
+                {langEle}
+            </div>
+
+            <div className = 'word'>
+                {displayWord}
+            </div>
+
+            <div className = {`keyboard ${isGameOver ? 'disable' : ''}`}>
+                { displayButton}
+            </div>
+            <div>
+                {isGameOver && <button className="new-game" onClick={newGame}>New Game</button>}
+            </div>
+
+           
+        </main>
     )
 }
 
